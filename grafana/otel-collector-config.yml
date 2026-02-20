@@ -1,0 +1,59 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+
+exporters:
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+    send_timestamps: true
+    metric_expiration: 180m
+    enable_open_metrics: true
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  otlphttp/logs:
+    endpoint: "http://loki:3100/otlp"
+
+  # otlp:
+  #   endpoint: "tempo:4317"
+  #   tls:
+  #     insecure: true
+  
+  # otlp:
+  #   endpoint: "jaeger:14250"
+
+  debug:
+    verbosity: detailed
+
+service:
+  pipelines:
+    # Metrics pipeline (OTLP → Prometheus)
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]
+    
+    # Logs pipeline (OTLP → Loki)
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/logs]
+
+    # # Traces pipeline (OTLP → Tempo)
+    # traces:
+    #   receivers: [otlp]
+    #   exporters: [otlp]
+
+    # # Traces pipeline (OTLP → Jaeger)
+    # traces:
+    #   receivers: [otlp]
+    #   exporters: [otlp]
